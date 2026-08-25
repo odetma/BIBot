@@ -1,18 +1,4 @@
-from langchain_community.vectorstores import Chroma
-from langchain_openai import AzureOpenAIEmbeddings
-from dotenv import load_dotenv
-import os
-
-# Load environment variables
-load_dotenv()
-
-# Retrieve Azure OpenAI API credentials
-AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
-AZURE_OPENAI_API_BASE = os.getenv("AZURE_OPENAI_API_BASE")
-AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION")
-AZURE_OPENAI_EMBEDDING_DEPLOYMENT = os.getenv("AZURE_OPENAI_EMBEDDING_DEPLOYMENT")
-
-CHROMA_PATH = "chroma"  # Path for ChromaDB storage
+from schema_vector_store import load_schema_records, similarity_search_with_scores
 
 # Define relationships between fact and dimension tables
 TABLE_RELATIONSHIPS = {
@@ -27,24 +13,12 @@ TABLE_RELATIONSHIPS = {
     }
 }
 
-def get_azure_embedding_function():
-    """Returns an Azure OpenAI embedding function."""
-    return AzureOpenAIEmbeddings(
-        azure_endpoint=AZURE_OPENAI_API_BASE,
-        api_key=AZURE_OPENAI_API_KEY,
-        api_version=AZURE_OPENAI_API_VERSION,
-        azure_deployment=AZURE_OPENAI_EMBEDDING_DEPLOYMENT
-    )
-
 def search_schema(query_text, top_k=10, min_score=0.5, max_columns=3):
-    """Search ChromaDB for relevant schema (fact table + columns, then related dim tables and their attributes)."""
-    embedding_function = get_azure_embedding_function()
-    db = Chroma(persist_directory=CHROMA_PATH, embedding_function=embedding_function)
+    """Search the local vector index for relevant schema and related dimension tables."""
 
     print(f"\n🔍 Searching for: {query_text}\n")
 
-    # Perform similarity search based on embeddings
-    results = db.similarity_search_with_relevance_scores(query_text, k=top_k)
+    results = similarity_search_with_scores(query_text, top_k=top_k)
 
     if not results:
         return "❌ No relevant schema found."
@@ -54,9 +28,11 @@ def search_schema(query_text, top_k=10, min_score=0.5, max_columns=3):
     fact_columns = []
     table_scores = {}
 
-    for doc, score in results:
+    for result in results:
+        doc = result["document"]
+        score = result["score"]
         if score >= min_score:
-            table_column_pair = doc.page_content.replace("Table: ", "").split(", Column: ")
+            table_column_pair = doc.replace("Table: ", "").split(", Column: ")
             if len(table_column_pair) == 2:
                 table, column = table_column_pair
                 table_scores[table] = max(table_scores.get(table, 0), score)  # Track highest score
@@ -73,9 +49,11 @@ def search_schema(query_text, top_k=10, min_score=0.5, max_columns=3):
 
     # Extract relevant columns for the selected fact table
     fact_column_scores = {}
-    for doc, score in results:
-        if score >= min_score and doc.page_content.startswith(fact_table):
-            _, column = doc.page_content.split(", Column: ")
+    for result in results:
+        doc = result["document"]
+        score = result["score"]
+        if score >= min_score and doc.startswith(fact_table):
+            _, column = doc.split(", Column: ")
             fact_column_scores[column] = score
 
     # Get the top N columns for the fact table
@@ -98,13 +76,12 @@ def search_schema(query_text, top_k=10, min_score=0.5, max_columns=3):
             if dim_table not in dim_table_columns:
                 dim_table_columns[dim_table] = {}
 
-    # Retrieve **ALL** stored columns from related dimension tables
-    stored_data = db.get(include=["documents"])  # Get all stored table-column pairs
+    stored_documents = [record["document"] for record in load_schema_records()]
 
     # Create a dictionary to store scores
     dim_column_scores = {table: {} for table in related_tables}
 
-    for doc in stored_data["documents"]:
+    for doc in stored_documents:
         table_column_pair = doc.replace("Table: ", "").split(", Column: ")
         if len(table_column_pair) == 2:
             stored_table, stored_column = table_column_pair
@@ -112,8 +89,10 @@ def search_schema(query_text, top_k=10, min_score=0.5, max_columns=3):
                 dim_column_scores[stored_table][stored_column] = 0  # Initialize with score 0
 
     # Update scores based on similarity search
-    for doc, score in results:
-        table_column_pair = doc.page_content.replace("Table: ", "").split(", Column: ")
+    for result in results:
+        doc = result["document"]
+        score = result["score"]
+        table_column_pair = doc.replace("Table: ", "").split(", Column: ")
         if len(table_column_pair) == 2:
             table, column = table_column_pair
             if table in dim_column_scores:

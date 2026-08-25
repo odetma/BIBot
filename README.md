@@ -1,6 +1,6 @@
 # BI Bot: AI-Powered DAX Query Generator
 
-This project integrates Azure OpenAI, ChromaDB, and Streamlit to generate DAX (Data Analysis Expressions) queries based on natural language input. Users can describe their data needs in plain English, and the system will retrieve the most relevant schema and generate an appropriate DAX query to be executed against a Power BI XMLA endpoint.
+This project integrates Azure OpenAI, a local JSON vector index, and Streamlit to generate DAX (Data Analysis Expressions) queries based on natural language input. Users can describe their data needs in plain English, and the system will retrieve the most relevant schema and generate an appropriate DAX query to be executed against a Power BI XMLA endpoint.
 
 ## Table of Contents
 
@@ -15,7 +15,7 @@ This project integrates Azure OpenAI, ChromaDB, and Streamlit to generate DAX (D
 ## Features
 
 - Natural Language to DAX: Converts user queries into DAX using Azure OpenAI (GPT-4o).
-- Schema-Based Query Generation: Dynamically selects the most relevant fact and dimension tables using ChromaDB.
+- Schema-Based Query Generation: Dynamically selects the most relevant fact and dimension tables using a local vector index.
 - Streamlit UI: Provides an intuitive web interface for users to input their queries.
 - Power BI XMLA Execution: Runs the generated DAX query against a Power BI dataset and returns the results.
 
@@ -70,15 +70,15 @@ This project integrates Azure OpenAI, ChromaDB, and Streamlit to generate DAX (D
    ```
 
 4. The app will:
-   - Retrieve the most relevant schema using ChromaDB embeddings.
+   - Retrieve the most relevant schema using Azure OpenAI embeddings stored in a local vector index.
    - Generate a DAX query using Azure OpenAI.
    - Execute the query against the Power BI XMLA endpoint.
    - Display the results in a table.
 
 ## How It Works
 
-### 1. Schema Retrieval (ChromaDB)
-   - The system stores Power BI table and column metadata in ChromaDB.
+### 1. Schema Retrieval
+   - The system stores Power BI table and column metadata in `schema_embeddings.json`.
    - When a user enters a query, the system retrieves the most relevant fact and dimension tables based on vector similarity search.
 
 ### 2. DAX Query Generation (Azure OpenAI)

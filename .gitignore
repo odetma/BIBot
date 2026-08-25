@@ -136,6 +136,10 @@ ENV/
 env.bak/
 venv.bak/
 
+# Local schema vector stores
+schema_embeddings.json
+chroma/
+
 # Spyder project settings
 .spyderproject
 .spyproject
