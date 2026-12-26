@@ -1,7 +1,7 @@
 numpy==2.2.2
 pandas==2.2.3
-streamlit==1.41.1
-openai==1.66.3
-langchain-openai==0.3.8
-python-dotenv==1.0.1
+streamlit==1.54.0
+openai==2.54.0
+langchain-openai==1.1.14
+python-dotenv==1.2.2
 pyadomd==0.1.1
