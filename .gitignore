@@ -176,3 +176,10 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+schema_embeddings.json

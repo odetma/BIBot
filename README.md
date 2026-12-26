@@ -21,59 +21,36 @@ This project integrates Azure OpenAI, a local JSON vector index, and Streamlit t
 
 ## Prerequisites
 
-- Python 3.8 or above
-- An Azure OpenAI API key
-- A Power BI dataset that supports XMLA queries
-- Virtual Environment (recommended)
+Use Windows with Python 3.11, ADOMD.NET (check the DLL directory in [xmla.py](app/xmla.py)), a read-only test model reachable over XMLA, and Azure OpenAI chat and embedding deployments. Check the chat deployment name in [azure_openai.py](app/azure_openai.py).
 
 ## Installation
 
-1. Clone the Repository:
-    ```bash
-    git clone https://github.com/odetma/BIBot.git
-    cd bi-bot
-    ```
+Run these commands in PowerShell from a fresh checkout.
 
-2. Set up a Virtual Environment (optional but recommended):
-    ```bash
-    python -m venv .venv
-    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-    ```
+~~~powershell
+git clone https://github.com/odetma/BIBot.git
+cd BIBot/app
+py -3.11 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+~~~
 
-3. Install Dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
+Fill in the local .env with your Azure settings, XMLA workspace endpoint and model name. Keep credentials and generated indexes out of Git. The app folder replaces the older nested BI Bot folders.
 
-4. Set up Environment Variables:
-
-   Create a `.env` file in the root directory and add the following credentials:
-   ```
-   AZURE_OPENAI_API_KEY=your-api-key
-   AZURE_OPENAI_API_BASE=your-api-endpoint
-   AZURE_OPENAI_API_VERSION=2023-06-01-preview
-   AZURE_OPENAI_EMBEDDING_DEPLOYMENT=your-deployment-name
-   ```
+Use only schema files and questions you are permitted to send to Azure OpenAI. The app can execute generated DAX against the connected model. Start with synthetic data and least-privilege access. Model calls may incur charges.
 
 ## Usage
 
-1. Run the Streamlit App:
-    ```bash
-    python -m streamlit run main_app_streamlit.py
-    ```
+From the app folder, review the sample TMDL files, then build the local index and launch Streamlit. Rebuild the index whenever the schema changes.
 
-2. Open the displayed URL (usually `http://localhost:8501`).
+~~~powershell
+.venv/Scripts/python.exe create_database.py
+.venv/Scripts/python.exe -m streamlit run main_app_streamlit.py
+~~~
 
-3. Enter your query in natural language, such as:
-   ```
-   Show me total sales by product.
-   ```
+Try asking for total sales by product. Verify the result against a known measure before relying on it. A valid query can still use the wrong business definition.
 
-4. The app will:
-   - Retrieve the most relevant schema using Azure OpenAI embeddings stored in a local vector index.
-   - Generate a DAX query using Azure OpenAI.
-   - Execute the query against the Power BI XMLA endpoint.
-   - Display the results in a table.
+[Who defines revenue when AI answers the question?](https://odetma.github.io/who-defines-revenue.html?utm_source=github&utm_medium=referral&utm_campaign=github_to_site&utm_content=bibot_revenue)
 
 ## How It Works
 
